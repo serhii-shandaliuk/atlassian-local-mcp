@@ -1,0 +1,24 @@
+{
+  "name": "atlassian-local-mcp",
+  "version": "1.0.0",
+  "description": "Local stdio MCP server for Jira and Confluence Cloud REST API (API token or session cookie).",
+  "type": "module",
+  "main": "index.js",
+  "bin": {
+    "atlassian-local-mcp": "index.js"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "setup": "node setup.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "private": true,
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "dotenv": "^18.0.10",
+    "zod": "^4.6.7"
+  }
+}
