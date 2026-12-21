@@ -15,8 +15,16 @@ import { z } from "zod";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // Load .env next to this file, so the server works whatever folder the MCP client starts it from.
+// "--site NAME" loads .env.NAME instead: one registered server per Atlassian site.
 // quiet: true stops dotenv from printing its banner to stdout, which would break the protocol.
-dotenv.config({ path: path.join(__dirname, ".env"), quiet: true });
+const siteArg = process.argv.indexOf("--site");
+const siteName = siteArg === -1 ? "" : process.argv[siteArg + 1] || "";
+if (siteArg !== -1 && !/^[a-z0-9][a-z0-9-]*$/i.test(siteName)) {
+  console.error("[atlassian-local-mcp] --site needs a name made of letters, digits and dashes");
+  process.exit(1);
+}
+const envPath = path.join(__dirname, siteName ? `.env.${siteName}` : ".env");
+dotenv.config({ path: envPath, quiet: true });
 
 function log(...args) {
   console.error("[atlassian-local-mcp]", ...args);
@@ -74,7 +82,7 @@ function validateConfig() {
 
   if (problems.length) {
     for (const p of problems) log("config error:", p);
-    log(`Fix ${path.join(__dirname, ".env")} (see .env.example) and restart the MCP client.`);
+    log(`Fix ${envPath} (see .env.example) and restart the MCP client.`);
     process.exit(1);
   }
 

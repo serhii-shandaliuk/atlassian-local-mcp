@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // One-command setup: asks for the site, email and API token, checks them against Atlassian,
 // saves them to .env and registers the server in Claude Code.
+// "npm run setup -- NAME" sets up one more site: .env.NAME, registered as atlassian-NAME.
 // Nothing is saved unless the login works. The token is never printed.
 
 import fs from "node:fs";
@@ -10,10 +11,13 @@ import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const envFile = path.join(dir, ".env");
+const siteName = process.argv.slice(2).find((a) => !a.startsWith("--")) || "";
+const envName = siteName ? `.env.${siteName}` : ".env";
+const envFile = path.join(dir, envName);
 const serverFile = path.join(dir, "index.js");
 const TOKEN_PAGE = "https://id.atlassian.com/manage-profile/security/api-tokens";
-const SERVER_NAME = "atlassian-local";
+const SERVER_NAME = siteName ? `atlassian-${siteName}` : "atlassian-local";
+const SERVER_ARGS = siteName ? [serverFile, "--site", siteName] : [serverFile];
 
 function fail(message) {
   console.error(`\n✖ ${message}`);
@@ -88,8 +92,8 @@ async function checkLogin(site, email, token) {
 }
 
 function registerInClaudeCode() {
-  const args = ["mcp", "add", SERVER_NAME, "--scope", "user", "--", "node", serverFile];
-  const manual = `claude mcp add ${SERVER_NAME} --scope user -- node "${serverFile}"`;
+  const args = ["mcp", "add", SERVER_NAME, "--scope", "user", "--", "node", ...SERVER_ARGS];
+  const manual = `claude mcp add ${SERVER_NAME} --scope user -- node "${serverFile}"${siteName ? ` --site ${siteName}` : ""}`;
   const existing = spawnSync("claude", ["mcp", "get", SERVER_NAME], { encoding: "utf8" });
   if (existing.error) {
     console.log(`• Claude Code не знайдено. Щоб підключити сервер вручну:\n  ${manual}`);
@@ -104,6 +108,7 @@ function registerInClaudeCode() {
   }
 }
 
+if (siteName && !/^[a-z0-9][a-z0-9-]*$/i.test(siteName)) fail("Назва сайту: лише латинські літери, цифри й дефіс.");
 if (!process.stdin.isTTY) fail("Запустіть у звичайному терміналі: npm run setup");
 
 const source = fs.existsSync(envFile) ? envFile : path.join(dir, ".env.example");
@@ -131,6 +136,6 @@ env = writeEnv(env, "ATLASSIAN_API_TOKEN", token);
 fs.writeFileSync(envFile, env, { mode: 0o600 });
 fs.chmodSync(envFile, 0o600);
 
-console.log(`✔ Вхід працює: ${me.displayName}. Дані збережено в .env.`);
+console.log(`✔ Вхід працює: ${me.displayName}. Дані збережено в ${envName}.`);
 registerInClaudeCode();
 console.log("\nГотово. Перезапустіть Claude Code, щоб з'явилися інструменти.");
