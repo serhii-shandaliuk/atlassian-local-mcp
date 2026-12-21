@@ -1,41 +1,41 @@
 # atlassian-local-mcp
 
-Локальний MCP-сервер, через який Claude працює з Jira та Confluence Cloud **від вашого імені**, без позначки стороннього застосунку.
+A local MCP server that lets Claude work with Jira and Confluence Cloud **on your behalf**, without a third-party app label.
 
-## Ідея
+## Idea
 
-Якщо Claude пише в Jira через офіційний MCP-конектор Atlassian, коментар підписано не вашим іменем, а так:
+If Claude writes to Jira through Atlassian's official MCP connector, the comment is not signed with your name. It is signed like this:
 
-> **Claude with Ваше Ім'я**
+> **Claude with Your Name**
 
-Поруч стоїть логотип Claude, а ваша аватарка маленька в кутку. Це бачать усі, хто відкриє задачу. У Confluence так само: Claude видно як автора коментарів, серед авторів сторінки, в історії версій і в сповіщеннях.
+The Claude logo sits next to it, and your avatar is small in the corner. Everyone who opens the issue sees this. Confluence does the same: Claude is shown as the author of comments, among the page authors, in the version history and in notifications.
 
-Позначку ставить сам Atlassian, функція називається [Agentic attribution](https://support.atlassian.com/confluence-cloud/docs/agentic-attribution-in-confluence/). Нова версія його MCP-сервера (v2) повідомляє, який саме ШІ-клієнт до неї звернувся, і Atlassian додає цього клієнта поруч із вами.
+The label comes from Atlassian itself; the feature is called [Agentic attribution](https://support.atlassian.com/confluence-cloud/docs/agentic-attribution-in-confluence/). The new version of its MCP server (v2) reports which AI client is calling it, and Atlassian shows that client next to you.
 
-Цей сервер іде повз MCP від Atlassian, тому коментар підписано просто вашим іменем: колеги не бачать, що його опубліковано за допомогою Claude. Він звертається до звичайного REST API з вашим особистим токеном:
+This server bypasses Atlassian's MCP, so the comment is signed with just your name: colleagues do not see that it was published with the help of Claude. It calls the regular REST API with your personal token:
 
-- автором дії є ваш акаунт, як і тоді, коли ви пишете вручну;
-- сервер ніде не додає згадок про Claude чи MCP: ні в текст, ні в поля, ні в заголовки запиту;
-- дані йдуть напряму між вашим комп'ютером і Atlassian, без проміжного сервера конектора. Те, що прочитав інструмент, отримує і Claude.
+- the author of the action is your account, the same as when you write by hand;
+- the server never mentions Claude or MCP: not in the text, not in the fields, not in the request headers;
+- data goes directly between your computer and Atlassian, with no connector server in between. Whatever a tool reads, Claude receives too.
 
-| | Офіційний конектор | atlassian-local-mcp |
+| | Official connector | atlassian-local-mcp |
 |---|---|---|
-| Вхід | OAuth: кнопка «Дозволити» в браузері | API-токен, один раз через `npm run setup` |
-| Підпис під коментарем | Claude with Ваше Ім'я | Ваше Ім'я |
-| Хто звертається до Atlassian | застосунок від вашого імені | ви самі, вашим токеном |
-| Де лежить доступ | у MCP-клієнті | у локальному `.env` |
-| Доступ | той, що надано застосунку | усе, що може ваш акаунт |
+| Sign-in | OAuth: an "Allow" button in the browser | API token, once, via `npm run setup` |
+| Signature under a comment | Claude with Your Name | Your Name |
+| Who calls Atlassian | an app on your behalf | you, with your token |
+| Where the access is stored | in the MCP client | in the local `.env` |
+| Access | what was granted to the app | everything your account can do |
 
-### Чого він не приховує
+### What it does not hide
 
-- **Від адміністраторів.** Адміністратор організації може бачити, що акаунт має API-токени і користується ними.
-- **Стиль тексту.** Сервер публікує рівно те, що йому передали.
+- **From administrators.** An organisation admin can see that the account has API tokens and uses them.
+- **Writing style.** The server publishes exactly what it is given.
 
-Ви відповідаєте за все, що опубліковано від вашого імені. Якщо у вашій компанії чи в договорі з клієнтом є правила щодо використання ШІ, сервер їх не скасовує.
+You are responsible for everything published under your name. If your company or your client contract has rules on the use of AI, this server does not override them.
 
-## Швидкий старт
+## Quick start
 
-Потрібен Node.js 18 або новіший.
+Requires Node.js 18 or newer.
 
 ```bash
 git clone https://github.com/serhii-shandaliuk/atlassian-local-mcp.git
@@ -44,84 +44,84 @@ npm install
 npm run setup
 ```
 
-`npm run setup` питає адресу сайту та email, відкриває сторінку створення токена і чекає, поки ви його вставите. Потім перевіряє вхід, зберігає дані в `.env` і реєструє сервер у Claude Code. Якщо вхід не вдався, нічого не зберігається. Щоб замінити прострочений токен, запустіть команду ще раз.
+`npm run setup` asks for the site address and email, opens the token creation page and waits for you to paste the token. Then it checks the login, saves the data to `.env` and registers the server in Claude Code. If the login fails, nothing is saved. To replace an expired token, run the command again.
 
-### Кілька сайтів
+### Multiple sites
 
-Для кожного наступного сайту Atlassian запустіть setup з назвою:
+For each additional Atlassian site, run setup with a name:
 
 ```bash
 npm run setup -- client
 ```
 
-Дані збережуться в `.env.client`, а в Claude Code з'явиться окремий сервер `atlassian-client`. Він запускається як `node index.js --site client`.
+The data is saved to `.env.client`, and Claude Code gets a separate server named `atlassian-client`. It is started as `node index.js --site client`.
 
-### Чому офіційному конектору токен не потрібен
+### Why the official connector needs no token
 
-Насправді токен є і там, просто його створюють за вас. Після кнопки «Дозволити» Atlassian видає OAuth-токен застосунку, а MCP-клієнт сам його зберігає й оновлює.
+It does have a token; it is just created for you. After you press "Allow", Atlassian issues an OAuth token to the app, and the MCP client stores and refreshes it by itself.
 
-Повторити це тут можна, лише зареєструвавши власний OAuth-застосунок. Тоді між вами й Atlassian знову з'явиться застосунок, а сервер створено саме для того, щоб його не було. Тому тут один раз створюється особистий API-токен.
+You could repeat that here only by registering your own OAuth app. Then an app would again stand between you and Atlassian, and this server exists precisely so that there is none. So you create one personal API token instead, once.
 
-## Інструменти
+## Tools
 
-| Інструмент | Запит |
+| Tool | Request |
 |---|---|
 | `jira_get_issue(issueKey, fields?, expand?)` | `GET /rest/api/3/issue/{issueKey}` |
 | `jira_search(jql, maxResults?, fields?, nextPageToken?)` | `GET /rest/api/3/search/jql` |
-| `jira_add_comment(issueKey, text)` | `POST /rest/api/3/issue/{issueKey}/comment` (текст → ADF v1) |
+| `jira_add_comment(issueKey, text)` | `POST /rest/api/3/issue/{issueKey}/comment` (text → ADF v1) |
 | `jira_update_issue(issueKey, fields, update?, notifyUsers?)` | `PUT /rest/api/3/issue/{issueKey}` |
 | `confluence_get_page(pageId)` | `GET /wiki/api/v2/pages/{pageId}?body-format=storage` |
 | `confluence_search(cql, limit?, start?, expand?)` | `GET /wiki/rest/api/content/search` |
 | `confluence_update_page(pageId, title, htmlBody, currentVersion?)` | `PUT /wiki/api/v2/pages/{pageId}`, `version.number = currentVersion + 1` |
 | `confluence_add_comment(pageId, htmlBody)` | `POST /wiki/api/v2/footer-comments` |
-| `atlassian_raw_request(path, method?, body?)` | будь-який інший ендпоінт на тому ж сайті |
+| `atlassian_raw_request(path, method?, body?)` | any other endpoint on the same site |
 
-`jira_search` використовує `/rest/api/3/search/jql`: старий `/rest/api/3/search` Atlassian вимкнув, він повертає 410. Наступна сторінка береться через `nextPageToken` з попередньої відповіді.
+`jira_search` uses `/rest/api/3/search/jql`: Atlassian removed the old `/rest/api/3/search`, and it returns 410. The next page is fetched with the `nextPageToken` from the previous response.
 
-## Налаштування `.env` вручну
+## Manual `.env` setup
 
-Якщо не хочете користуватися `npm run setup`: `cp .env.example .env` і заповніть файл.
+If you do not want to use `npm run setup`: `cp .env.example .env` and fill in the file.
 
 ```ini
 ATLASSIAN_BASE_URL=https://company.atlassian.net
-ATLASSIAN_AUTH_MODE=token        # або cookie
-ATLASSIAN_EMAIL=you@company.com  # для token
-ATLASSIAN_API_TOKEN=...          # для token
-ATLASSIAN_COOKIE=...             # для cookie
-USER_AGENT=Mozilla/5.0 (...) Chrome/... Safari/537.36  # лише для cookie
+ATLASSIAN_AUTH_MODE=token        # or cookie
+ATLASSIAN_EMAIL=you@company.com  # for token
+ATLASSIAN_API_TOKEN=...          # for token
+ATLASSIAN_COOKIE=...             # for cookie
+USER_AGENT=Mozilla/5.0 (...) Chrome/... Safari/537.36  # cookie mode only
 ```
 
-`.env` читається з папки, де лежить `index.js`, тому сервер працює незалежно від того, з якої папки його запускає клієнт.
+`.env` is read from the folder that contains `index.js`, so the server works regardless of which folder the client starts it from.
 
-### Режим `token` (Email + API Token)
+### `token` mode (Email + API token)
 
-1. Відкрийте https://id.atlassian.com/manage-profile/security/api-tokens.
-2. **Create API token** (не **with scopes**: такі токени працюють через іншу адресу) → дайте назву і термін дії → **Create** → скопіюйте токен (вдруге його не покажуть).
-3. Впишіть у `.env` `ATLASSIAN_EMAIL` (email вашого Atlassian-акаунта) і `ATLASSIAN_API_TOKEN`.
+1. Open https://id.atlassian.com/manage-profile/security/api-tokens.
+2. **Create API token** (not **with scopes**: those tokens work through a different address) → give it a name and an expiry → **Create** → copy the token (it is not shown a second time).
+3. Put `ATLASSIAN_EMAIL` (your Atlassian account email) and `ATLASSIAN_API_TOKEN` into `.env`.
 
-Токен діє з правами вашого акаунта. Якщо адмін організації заборонив API-токени, запити повертатимуть 401/403.
+The token has the same permissions as your account. If your organisation admin has disabled API tokens, requests will return 401/403.
 
-### Режим `cookie` (сесія з браузера)
+### `cookie` mode (browser session)
 
-1. Увійдіть у `https://company.atlassian.net` у Chrome.
-2. DevTools (`F12`) → вкладка **Network** → оновіть сторінку → у фільтрі введіть `rest/` або `api/`.
-3. Клікніть будь-який запит до вашого сайту → **Headers** → **Request Headers** → рядок `cookie`.
-4. ПКМ → **Copy value** і вставте все значення в `ATLASSIAN_COOKIE` (в одинарних лапках, якщо в ньому є `#` або пробіли на краях: `ATLASSIAN_COOKIE='...'`). Головна cookie там `tenant.session.token`.
-5. У `USER_AGENT` вставте рядок того ж браузера: `chrome://version` → **User Agent**.
+1. Log in to `https://company.atlassian.net` in Chrome.
+2. DevTools (`F12`) → **Network** tab → reload the page → type `rest/` or `api/` in the filter.
+3. Click any request to your site → **Headers** → **Request Headers** → the `cookie` line.
+4. Right-click → **Copy value** and paste the whole value into `ATLASSIAN_COOKIE` (in single quotes if it contains `#` or has spaces at the edges: `ATLASSIAN_COOKIE='...'`). The main cookie in it is `tenant.session.token`.
+5. Put the user agent string of the same browser into `USER_AGENT`: `chrome://version` → **User Agent**.
 
-Сесія живе обмежений час. Коли сервер почне повертати 401 або «redirect … cookie has probably expired», скопіюйте cookie заново і перезапустіть клієнт. Cookie дає повний доступ до акаунта: не комітьте `.env` (він уже в `.gitignore`).
+The session lives for a limited time. When the server starts returning 401 or "redirect … cookie has probably expired", copy the cookie again and restart the client. The cookie gives full access to the account: do not commit `.env` (it is already in `.gitignore`).
 
-### Перевірка
+### Check
 
 ```bash
 npm start
 ```
 
-У stderr має з'явитися `ready: https://company.atlassian.net, auth mode "token"`. Зупиніть `Ctrl+C`. Помилки конфігурації сервер пише там само і завершується.
+stderr should show `ready: https://company.atlassian.net, auth mode "token"`. Stop it with `Ctrl+C`. Configuration errors are written there too, and the server exits.
 
-## Підключення до Claude Desktop
+## Connecting to Claude Desktop
 
-Файл `claude_desktop_config.json`:
+The `claude_desktop_config.json` file:
 
 - macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
 - Windows: `%APPDATA%\Claude\claude_desktop_config.json`
@@ -138,9 +138,9 @@ npm start
 }
 ```
 
-На Windows шлях пишіть так: `"C:\\Users\\you\\atlassian-local-mcp\\index.js"`. Перезапустіть Claude Desktop повністю (з трея). Логи сервера: macOS `~/Library/Logs/Claude/mcp-server-atlassian-local.log`, Windows `%APPDATA%\Claude\logs\mcp-server-atlassian-local.log`.
+On Windows, write the path like this: `"C:\\Users\\you\\atlassian-local-mcp\\index.js"`. Restart Claude Desktop completely (from the tray). Server logs: macOS `~/Library/Logs/Claude/mcp-server-atlassian-local.log`, Windows `%APPDATA%\Claude\logs\mcp-server-atlassian-local.log`.
 
-Облікові дані можна передати і без `.env`, через `env` у конфігу; змінні процесу мають пріоритет над `.env`:
+Credentials can also be passed without `.env`, through `env` in the config; process variables take priority over `.env`:
 
 ```json
 {
@@ -165,14 +165,14 @@ Claude Code:
 claude mcp add atlassian-local --scope user -- node /absolute/path/to/atlassian-local-mcp/index.js
 ```
 
-## Приклади
+## Examples
 
-- Задачі в роботі: `jira_search` з `jql = assignee = currentUser() AND statusCategory != Done ORDER BY updated DESC`.
-- Зміна статусу: спершу `atlassian_raw_request` `GET /rest/api/3/issue/PROJ-1/transitions`, потім `POST /rest/api/3/issue/PROJ-1/transitions` з `{"transition": {"id": "31"}}`.
-- Редагування сторінки: `confluence_get_page` → взяти `version.number` і `body.storage.value` → `confluence_update_page` з тим самим номером у `currentVersion`. Якщо хтось встиг змінити сторінку, Confluence поверне 409 і нічого не перезапише.
+- Issues in progress: `jira_search` with `jql = assignee = currentUser() AND statusCategory != Done ORDER BY updated DESC`.
+- Changing status: first `atlassian_raw_request` `GET /rest/api/3/issue/PROJ-1/transitions`, then `POST /rest/api/3/issue/PROJ-1/transitions` with `{"transition": {"id": "31"}}`.
+- Editing a page: `confluence_get_page` → take `version.number` and `body.storage.value` → `confluence_update_page` with that same number in `currentVersion`. If someone changed the page in the meantime, Confluence returns 409 and overwrites nothing.
 
-## Нотатки
+## Notes
 
-- У stdout іде тільки MCP-протокол; усі логи пишуться в stderr.
-- `atlassian_raw_request` приймає лише шляхи на сайті з `ATLASSIAN_BASE_URL`: облікові дані не підуть на інший домен.
-- Дуже великі відповіді обрізаються до `MAX_RESPONSE_CHARS` символів (за замовчуванням 200000, `0` = без ліміту).
+- Only the MCP protocol goes to stdout; all logs are written to stderr.
+- `atlassian_raw_request` accepts only paths on the site from `ATLASSIAN_BASE_URL`: credentials will not be sent to another domain.
+- Very large responses are cut to `MAX_RESPONSE_CHARS` characters (default 200000, `0` = no limit).

@@ -27,7 +27,7 @@ function fail(message) {
 function ask(question, { hidden = false, fallback = "" } = {}) {
   return new Promise((resolve) => {
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
-    rl.on("SIGINT", () => fail("Скасовано, нічого не збережено."));
+    rl.on("SIGINT", () => fail("Cancelled, nothing saved."));
     rl.question(fallback ? `${question} [${fallback}]: ` : `${question}: `, (answer) => {
       rl.close();
       if (hidden) process.stdout.write("\n");
@@ -50,15 +50,15 @@ function openBrowser(url) {
 
 function normalizeSite(input) {
   let value = input.trim();
-  if (!value) fail("Адреса сайту порожня.");
+  if (!value) fail("The site address is empty.");
   if (!/^https?:\/\//i.test(value)) value = `https://${value.includes(".") ? value : `${value}.atlassian.net`}`;
   let url;
   try {
     url = new URL(value);
   } catch {
-    fail(`Неправильна адреса: ${input}`);
+    fail(`Invalid address: ${input}`);
   }
-  if (url.protocol !== "https:") fail("Адреса має починатися з https://");
+  if (url.protocol !== "https:") fail("The address must start with https://");
   return url.origin;
 }
 
@@ -84,10 +84,10 @@ async function checkLogin(site, email, token) {
       signal: AbortSignal.timeout(20000),
     });
   } catch (err) {
-    fail(`Не вдалося з'єднатися з ${site}: ${err.cause?.message || err.message}`);
+    fail(`Could not connect to ${site}: ${err.cause?.message || err.message}`);
   }
-  if (res.status === 401) fail("Atlassian не прийняв email або токен (401). Нічого не збережено.");
-  if (!res.ok) fail(`Atlassian відповів HTTP ${res.status}. Нічого не збережено.`);
+  if (res.status === 401) fail("Atlassian rejected the email or token (401). Nothing saved.");
+  if (!res.ok) fail(`Atlassian responded with HTTP ${res.status}. Nothing saved.`);
   return res.json();
 }
 
@@ -96,36 +96,36 @@ function registerInClaudeCode() {
   const manual = `claude mcp add ${SERVER_NAME} --scope user -- node "${serverFile}"${siteName ? ` --site ${siteName}` : ""}`;
   const existing = spawnSync("claude", ["mcp", "get", SERVER_NAME], { encoding: "utf8" });
   if (existing.error) {
-    console.log(`• Claude Code не знайдено. Щоб підключити сервер вручну:\n  ${manual}`);
+    console.log(`• Claude Code not found. To connect the server manually:\n  ${manual}`);
   } else if (existing.status === 0 && existing.stdout.includes(serverFile)) {
-    console.log(`✔ У Claude Code вже зареєстрований як ${SERVER_NAME}.`);
+    console.log(`✔ Already registered in Claude Code as ${SERVER_NAME}.`);
   } else if (existing.status === 0) {
-    console.log(`• У Claude Code вже є ${SERVER_NAME} з іншої папки, я його не змінював.`);
+    console.log(`• Claude Code already has ${SERVER_NAME} from another folder; left it unchanged.`);
   } else if (spawnSync("claude", args, { encoding: "utf8" }).status === 0) {
-    console.log(`✔ Зареєстровано в Claude Code як ${SERVER_NAME}.`);
+    console.log(`✔ Registered in Claude Code as ${SERVER_NAME}.`);
   } else {
-    console.log(`• Не вдалося зареєструвати автоматично. Виконайте:\n  ${manual}`);
+    console.log(`• Could not register automatically. Run:\n  ${manual}`);
   }
 }
 
-if (siteName && !/^[a-z0-9][a-z0-9-]*$/i.test(siteName)) fail("Назва сайту: лише латинські літери, цифри й дефіс.");
-if (!process.stdin.isTTY) fail("Запустіть у звичайному терміналі: npm run setup");
+if (siteName && !/^[a-z0-9][a-z0-9-]*$/i.test(siteName)) fail("Site name: Latin letters, digits and dashes only.");
+if (!process.stdin.isTTY) fail("Run this in a regular terminal: npm run setup");
 
 const source = fs.existsSync(envFile) ? envFile : path.join(dir, ".env.example");
 let env = fs.readFileSync(source, "utf8");
 const saved = source === envFile;
 
 const site = normalizeSite(
-  await ask("Сайт Atlassian (напр. company.atlassian.net)", { fallback: saved ? readEnv(env, "ATLASSIAN_BASE_URL") : "" })
+  await ask("Atlassian site (e.g. company.atlassian.net)", { fallback: saved ? readEnv(env, "ATLASSIAN_BASE_URL") : "" })
 );
-const email = await ask("Email акаунта Atlassian", { fallback: saved ? readEnv(env, "ATLASSIAN_EMAIL") : "" });
-if (!email) fail("Email порожній.");
+const email = await ask("Atlassian account email", { fallback: saved ? readEnv(env, "ATLASSIAN_EMAIL") : "" });
+if (!email) fail("The email is empty.");
 
-console.log(`\nСтворіть токен кнопкою "Create API token" (не "with scopes") і скопіюйте його:\n${TOKEN_PAGE}\n`);
+console.log(`\nCreate a token with the "Create API token" button (not "with scopes") and copy it:\n${TOKEN_PAGE}\n`);
 if (!process.argv.includes("--no-open")) openBrowser(TOKEN_PAGE);
 
-const token = (await ask("Вставте токен (на екрані його не буде видно)", { hidden: true })).replace(/\s+/g, "");
-if (!token) fail("Токен порожній, нічого не збережено.");
+const token = (await ask("Paste the token (it will not be shown on screen)", { hidden: true })).replace(/\s+/g, "");
+if (!token) fail("The token is empty, nothing saved.");
 
 const me = await checkLogin(site, email, token);
 
@@ -136,6 +136,6 @@ env = writeEnv(env, "ATLASSIAN_API_TOKEN", token);
 fs.writeFileSync(envFile, env, { mode: 0o600 });
 fs.chmodSync(envFile, 0o600);
 
-console.log(`✔ Вхід працює: ${me.displayName}. Дані збережено в ${envName}.`);
+console.log(`✔ Login works: ${me.displayName}. Saved to ${envName}.`);
 registerInClaudeCode();
-console.log("\nГотово. Перезапустіть Claude Code, щоб з'явилися інструменти.");
+console.log("\nDone. Restart Claude Code to get the tools.");
