@@ -5,7 +5,8 @@
   "type": "module",
   "main": "index.js",
   "bin": {
-    "atlassian-local-mcp": "index.js"
+    "atlassian-local-mcp": "install.js",
+    "atlassian-local-mcp-server": "index.js"
   },
   "scripts": {
     "start": "node index.js",

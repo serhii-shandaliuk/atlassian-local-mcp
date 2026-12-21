@@ -20,7 +20,7 @@ This server bypasses Atlassian's MCP, so the comment is signed with just your na
 
 | | Official connector | atlassian-local-mcp |
 |---|---|---|
-| Sign-in | OAuth: an "Allow" button in the browser | API token, once, via `npm run setup` |
+| Sign-in | OAuth: an "Allow" button in the browser | API token, once, via the install command |
 | Signature under a comment | Claude with Your Name | Your Name |
 | Who calls Atlassian | an app on your behalf | you, with your token |
 | Where the access is stored | in the MCP client | in the local `.env` |
@@ -35,7 +35,27 @@ You are responsible for everything published under your name. If your company or
 
 ## Quick start
 
-Requires Node.js 18 or newer.
+Requires Node.js 18 or newer and git. Works on macOS, Linux and Windows. Run one command in a terminal:
+
+```bash
+npx -y github:serhii-shandaliuk/atlassian-local-mcp
+```
+
+It asks for:
+
+1. your Atlassian site address (for example `company.atlassian.net`);
+2. your Atlassian account email;
+3. an API token. It opens the [token page](https://id.atlassian.com/manage-profile/security/api-tokens); press **Create API token** (not **with scopes**), copy the token and paste it. It is not shown on screen.
+
+Then it checks the login, saves the data to `.env` and registers the server in Claude Code. If the login fails, nothing is saved. If `claude` is not found, it prints the command to run by hand.
+
+The server is installed into `~/.atlassian-local-mcp` (on Windows `C:\Users\you\.atlassian-local-mcp`). To use another folder, set `ATLASSIAN_LOCAL_MCP_DIR` or add `--dir=/some/folder`.
+
+**Update:** run the same command again. It replaces the code and keeps your `.env` files. To replace an expired token, run it again too.
+
+**Uninstall:** run `claude mcp remove atlassian-local --scope user`, then delete the `~/.atlassian-local-mcp` folder (it holds your token).
+
+### Prefer to clone it yourself?
 
 ```bash
 git clone https://github.com/serhii-shandaliuk/atlassian-local-mcp.git
@@ -44,15 +64,17 @@ npm install
 npm run setup
 ```
 
-`npm run setup` asks for the site address and email, opens the token creation page and waits for you to paste the token. Then it checks the login, saves the data to `.env` and registers the server in Claude Code. If the login fails, nothing is saved. To replace an expired token, run the command again.
+`npm run setup` asks the same questions and saves `.env` in the cloned folder.
 
 ### Multiple sites
 
-For each additional Atlassian site, run setup with a name:
+For each additional Atlassian site, run the command with a name:
 
 ```bash
-npm run setup -- client
+npx -y github:serhii-shandaliuk/atlassian-local-mcp client
 ```
+
+(In a clone: `npm run setup -- client`.)
 
 The data is saved to `.env.client`, and Claude Code gets a separate server named `atlassian-client`. It is started as `node index.js --site client`.
 
