@@ -193,7 +193,9 @@ async function atlassianFetch(p, options = {}) {
     "Content-Type": "application/json",
     Accept: "application/json",
     "X-Atlassian-Token": "no-check",
-    "User-Agent": config.userAgent,
+    // With an API token, Atlassian rejects POST requests that carry a browser User-Agent
+    // ("403 XSRF check failed"), so the browser string is sent only in cookie mode.
+    "User-Agent": config.authMode === "cookie" ? config.userAgent : "node",
     ...(options.headers || {}),
   };
 
