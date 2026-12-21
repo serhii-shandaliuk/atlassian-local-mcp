@@ -35,7 +35,7 @@ You are responsible for everything published under your name. If your company or
 
 ## Quick start
 
-Requires Node.js 18 or newer and git. Works on macOS, Linux and Windows. Run one command in a terminal:
+Requires Node.js 18 or newer and git. Tested on Linux; macOS and Windows should work too, please open an issue if they do not. Run one command in a terminal:
 
 ```bash
 npx -y github:serhii-shandaliuk/atlassian-local-mcp
